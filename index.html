@@ -12,7 +12,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:#04211f;color:var(--ink);font:20px/26px "Cirq Text",monospace;-webkit-font-smoothing:none;font-synthesis:none;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-img{image-rendering:pixelated}
+img{image-rendering:pixelated}img:not([src]){visibility:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 h1,h2,b,.go,.alt,#score,#best,#volt .top,.nm{font-family:"Cirq Pixel",monospace;font-weight:400}
@@ -95,6 +95,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:9px}
 <div id="err" class="scr shade" hidden><div class="card"><h2>The game could not start</h2><p class="real" id="em"></p></div></div>
 <script src="assets/pixelfont.js"></script>
 <script src="assets/art.js"></script>
+<script>/* Show the pictures right away, without waiting for the 3D library. */document.getElementById("hero").src=ART.hero;document.querySelector("#chg img").src=ART.charge</script>
 <script src="assets/sim.js"></script>
 <script src="assets/audio.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
@@ -286,7 +287,7 @@ ART.resistor=cv(32,32,g=>{const r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h
 // ---------- game state ----------
 let sim,mode='title',best=store.get('best',0),seen=store.get('seen',{}),mute=store.get('mute',false),popT=0,ease=1,shake=0,cx=0,cy=0,lagY=0;
 const snd=window.Sound;snd.mute(mute);
-$('hero').src=ART.hero;document.querySelector('#chg img').src=ART.charge;
+
 function wipe(){for(const p of pieces)drop(p);pieces=[]}
 function drop(p){world.remove(p.o);p.o.userData.geo?.dispose()}
 function fresh(o){wipe();for(const f of flying)if(f.m)scene.remove(f.m);flying=[];sim=new Sim(o);setAnim('surf');crashT=0;lagY=0;for(const p of pv)p.life=0;sync()}
