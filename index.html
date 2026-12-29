@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Circuit Surfers | CIRQ</title>
+<meta name="description" content="Surf the wires of a giant circuit board, dodge solder and learn what electronic components do. A free game by CIRQ.">
+<meta name="theme-color" content="#04211f">
+<style>
+/* Pixel lettering: one font pixel is a tenth of the font size, so sizes go up in tens. --p is one pixel of the frames. */
+:root{--ink:#f2fff9;--dim:#a9d6c8;--cy:#5fe3ff;--ye:#ffd23f;--gr:#6dffa4;--or:#ffb08a;--bg:#0b2529;--ed:#3f9f88;--k:#041012;--p:3px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#04211f;color:var(--ink);font:20px/26px "Cirq Text",monospace;-webkit-font-smoothing:none;font-synthesis:none;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+img{image-rendering:pixelated}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+h1,h2,b,.go,.alt,#score,#best,#volt .top,.nm{font-family:"Cirq Pixel",monospace;font-weight:400}
+#hud,#title,.sh{--s:2px;text-shadow:var(--s) var(--s) 0 var(--k)}
+#hud{position:fixed;inset:0;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none}
+#score{font-size:60px;line-height:36px;text-shadow:6px 6px 0 var(--k)}
+#best{color:var(--dim);font-size:20px;line-height:20px;margin-top:10px}
+#right{position:absolute;top:max(18px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:16px;align-items:flex-start}
+#volt{width:166px}
+#volt .top{display:flex;justify-content:space-between;align-items:center;font-size:30px;line-height:24px;text-shadow:3px 3px 0 var(--k)}
+#chg{display:flex;align-items:center;gap:6px;color:var(--ye)}#chg img{width:24px;height:24px}
+#v{color:var(--cy);white-space:nowrap}
+/* Meters are made of blocks */
+.bar{height:15px;padding:3px;background:var(--k);margin-top:8px;position:relative}
+.bar i{display:block;height:100%;width:100%;clip-path:inset(0 calc(100% - var(--f,1)*100%) 0 0);background:repeating-linear-gradient(90deg,transparent 0 8px,var(--k) 8px 10px),linear-gradient(#a5f3ff 0 3px,#38b6f5 3px)}
+/* Frames with stepped corners */
+.card,.ic,.pill,.go,.alt{box-shadow:0 calc(-1*var(--p)) 0 var(--e),0 var(--p) 0 var(--e),calc(-1*var(--p)) 0 0 var(--e),var(--p) 0 0 var(--e),0 calc(-2*var(--p)) 0 var(--k),0 calc(2*var(--p)) 0 var(--k),calc(-2*var(--p)) 0 0 var(--k),calc(2*var(--p)) 0 0 var(--k),var(--p) var(--p) 0 var(--p) var(--k),var(--i,0 0 0 transparent);--e:var(--ed)}
+.ic{pointer-events:auto;width:44px;height:44px;background:var(--bg);display:grid;place-items:center;margin-right:6px}
+.ic svg{width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+#fx{position:absolute;left:max(24px,calc(env(safe-area-inset-left) + 6px));top:112px;display:grid;gap:18px}
+.pill{display:flex;align-items:center;gap:10px;background:var(--bg);padding:4px 10px 6px 6px}
+.pill img{width:36px;height:36px;image-rendering:auto}.pill .nm{font-size:20px;line-height:12px;text-shadow:none;min-width:86px}.pill .bar{width:86px;height:10px;padding:2px;margin-top:6px}.pill .bar i{background:repeating-linear-gradient(90deg,transparent 0 6px,var(--k) 6px 8px),var(--gr)}
+#pop{position:absolute;left:0;right:0;margin:auto;top:21%;text-align:center;width:min(94vw,620px);visibility:hidden}
+#pop.on{visibility:visible}#pop b{display:block;font-size:50px;line-height:40px;--s:5px}
+#pop span{display:inline-block;margin-top:8px;padding:3px 12px 5px;background:var(--k)}#pop span:empty{display:none}
+.scr{scrollbar-color:var(--ed) var(--k);position:fixed;inset:0;display:grid;place-items:safe center;overflow:auto;padding:24px;touch-action:pan-y}
+.scr.shade{background:rgba(2,14,16,.72)}
+.card{background:var(--bg);padding:22px 28px 26px;width:min(100%,480px)}
+h1{font-size:170px;line-height:119px;--s:17px}
+h1 span{display:block}h1 em{font-style:normal;color:var(--ye)}
+h2{font-size:40px;line-height:28px;color:var(--ye)}
+.go,.alt{font-size:30px;line-height:30px;padding:9px 18px;--k2:0}
+.go{background:var(--ye);color:#2b1c00;--e:#fff0a8;--i:inset 0 -6px 0 #d99a1b;text-shadow:none}
+.go:hover{background:#ffe07a}
+.alt{background:#17464a;--e:#4fb8a0;--i:inset 0 -6px 0 #0f3338;text-shadow:none}.alt:hover{background:#1f5a5e}
+.go:active,.alt:active{transform:translateY(3px);--i:0 0 0 transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:9px}
+.rowb{display:flex;gap:24px 22px;flex-wrap:wrap;margin:28px 6px 0}
+#title{place-items:center start;background:rgba(2,18,20,.45)}
+#title .in{max-width:640px;margin-left:clamp(0px,5vw,80px);position:relative;z-index:1}
+#title p{max-width:440px;margin-top:22px}
+#hero{position:absolute;right:4vw;top:50%;transform:translateY(-50%);width:var(--hero,512px);filter:drop-shadow(8px 8px 0 rgba(4,16,18,.6))}
+#by{color:var(--dim);margin-top:30px}#by b{color:var(--ye);font-size:30px}
+#lesson .pic{display:block;width:96px;height:96px;margin:0 0 16px}
+#lesson .real{margin-top:18px}#lesson .game{margin-top:16px;padding:9px 12px 11px;background:#0a3a2b;color:var(--gr)}
+#lesson.bad .game{background:#43251d;color:var(--or)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:22px 0 14px}.stats b{display:block;font-size:40px;line-height:30px}.stats span{color:var(--dim)}
+#why{color:var(--dim);margin-top:16px}#over .card{width:min(100%,570px)}
+#guide .card{width:min(100%,1010px)}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px 26px;margin-top:20px}
+.item{display:flex;gap:14px;align-items:flex-start}.item img{width:64px;height:64px;flex:none}.item b{display:block;font-size:30px;line-height:20px;margin-bottom:6px}.item span{display:block;color:var(--dim)}
+.keys{margin-top:18px}
+@media (max-width:900px),(max-aspect-ratio:1/1){#hero{--hero:320px}h1{font-size:130px;line-height:91px;--s:13px}}
+@media (max-width:700px),(max-aspect-ratio:1/1){#title{place-items:end start;background:rgba(2,18,20,.35)}#hero{--hero:min(76vw,36vh);right:50%;transform:translateX(50%);top:4vh}#title .in{margin:0;padding-bottom:8px}#title p{margin-top:16px}h1{font-size:110px;line-height:77px;--s:11px}.card{padding:22px 22px 26px}.rowb{margin-top:24px}#by{margin-top:24px}#pop b{font-size:40px;line-height:30px;--s:4px}#score{font-size:50px;line-height:30px;--s:5px;text-shadow:5px 5px 0 var(--k)}#volt{width:136px}#fx{display:flex;flex-wrap:wrap;right:18px}.pill .nm{display:none}.pill .bar{width:46px;margin:0}}
+@media (max-width:360px){h1{font-size:90px;line-height:63px;--s:9px}.go,.alt{padding:9px 12px}}
+@media (max-height:480px){#title{place-items:center start}#title p{margin-top:10px}#by{margin-top:18px}h1{font-size:90px;line-height:63px;--s:9px}.rowb{margin-top:16px}#fx{top:92px}#lesson .pic{width:64px;height:64px;margin-bottom:10px}.card{padding:16px 20px 22px}#hero{--hero:min(38vw,70vh);right:4vw;top:50%;transform:translateY(-50%)}#pop{top:14%}}
+/* Bigger screens get a bigger in-game display */
+@media (min-width:900px) and (min-height:540px) and (min-aspect-ratio:1/1){#score,#best,#right{zoom:1.5}#score{margin-top:5px}#fx,#pop{zoom:1.25}#fx{top:124px}#right{top:12px;right:12px}}
+@media (min-width:1150px) and (min-height:620px) and (min-aspect-ratio:1/1){#score,#best,#right{zoom:2}#score{margin-top:5px}#fx,#pop{zoom:1.5}#fx{top:122px}#right{top:9px;right:9px}}
+@media (min-width:1800px) and (min-height:900px) and (min-aspect-ratio:1/1){#score,#best,#right{zoom:3}#score{margin-top:5px}#fx,#pop{zoom:2}#fx{top:128px}#right{top:6px;right:6px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="score" class="num">0</div><div id="best"></div>
+  <div id="fx"></div>
+  <div id="right"><div id="volt"><div class="top num"><span id="chg"><img alt="Charge"><span id="cn">0</span></span><span id="v">5 V</span></div><div class="bar"><i id="vb"></i></div></div>
+  <button class="ic" id="bp" aria-label="Pause"><svg viewBox="0 0 10 10"><path d="M1 0h3v10H1zM6 0h3v10H6z"/></svg></button></div>
+  <div id="pop" role="status"><b></b><span></span></div>
+</div>
+<div id="title" class="scr"><img id="hero" alt="Cappy the capybara surfing on electricity"><div class="in">
+  <h1 aria-label="Circuit Surfers"><span><em>Circuit</em></span><span>Surfers</span></h1>
+  <p>Ride the wires, collect charge and grab components to find out what they really do.</p>
+  <div class="rowb"><button class="go" id="play">Play</button><button class="alt" id="bg">Components</button><button class="alt" id="bm">Sound on</button></div>
+  <div id="by">A game by <b>CIRQ</b></div></div></div>
+<div id="lesson" class="scr shade" hidden><div class="card"><img class="pic" alt=""><h2></h2><p class="real"></p><p class="game"></p><div class="rowb"><button class="go" id="lok">Got it</button></div></div></div>
+<div id="pause" class="scr shade" hidden><div class="card"><h2>Paused</h2><p class="keys">Arrow keys or WASD, or swipe: left and right to switch wires, up to jump, down to duck.</p><div class="rowb"><button class="go" id="res">Resume</button><button class="alt" id="pm">Sound on</button><button class="alt" id="quit">Quit</button></div></div></div>
+<div id="over" class="scr shade" hidden><div class="card"><h2 id="ot"></h2><p id="why"></p><div class="stats num"><div><b id="os"></b><span>Score</span></div><div><b id="oc"></b><span>Charge</span></div><div><b id="od"></b><span>Distance</span></div></div><p id="ob"></p><div class="rowb"><button class="go" id="again">Surf again</button><button class="alt" id="og">Components</button><button class="alt" id="home">Menu</button></div></div></div>
+<div id="guide" class="scr shade" hidden><div class="card"><h2>Components</h2><div id="list"></div><div class="rowb"><button class="go" id="gx">Close</button></div></div></div>
+<div id="err" class="scr shade" hidden><div class="card"><h2>The game could not start</h2><p class="real" id="em"></p></div></div>
+<script src="assets/pixelfont.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/audio.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+window.fail=m=>{document.getElementById('em').textContent=m;document.getElementById('err').hidden=false};
+setTimeout(()=>{if(!window.started)fail('The 3D library did not load. Check your internet connection, then reload the page.')},15000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+const $=id=>document.getElementById(id), Sim=window.Sim, ART=window.ART, X=Sim.laneX, R=Math.random;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('ccs_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ccs_'+k,JSON.stringify(v))}catch{}}};
+
+// ---------- renderer ----------
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}
+catch(e){window.started=true;fail('This browser cannot show 3D graphics (WebGL). Try an up-to-date Chrome, Edge, Firefox or Safari.');throw e}
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene(),FOG=new THREE.Color(0x1a7a76);scene.fog=new THREE.Fog(FOG,50,165);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6;
+const cam=new THREE.PerspectiveCamera(58,1,.3,400);
+scene.add(new THREE.HemisphereLight(0xbff5ff,0x0a3a28,.65));
+const sun=new THREE.DirectionalLight(0xfff2d8,1.7);sun.position.set(-8,16,10);scene.add(sun);
+// Sharpness levels. The glow is painted into the shapes instead of added as a screen effect,
+// so even modest laptops can run at full sharpness; slower devices step down one level at a time.
+const LEVELS=[2,1.6,1.3,1,.8];
+let level=0,ratio=1,portrait=false;
+function resize(){const w=innerWidth,h=innerHeight;ratio=Math.min(devicePixelRatio||1,LEVELS[level]);cam.aspect=w/h;portrait=w<h;cam.fov=portrait?70:w/h<1.4?62:54;cam.updateProjectionMatrix();renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)}
+addEventListener('resize',resize);resize();
+
+// ---------- textures ----------
+const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t};
+const img=src=>{const t=new THREE.TextureLoader().load(src);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+scene.background=tex(cv(16,512,(g)=>{const a=g.createLinearGradient(0,0,0,512);a.addColorStop(0,'#071a3a');a.addColorStop(.14,'#0d4a63');a.addColorStop(.27,'#2fb5a4');a.addColorStop(.3,'#1a7a76');a.addColorStop(1,'#12635f');g.fillStyle=a;g.fillRect(0,0,16,512)}));
+const glowT=tex(cv(128,128,g=>{const a=g.createRadialGradient(64,64,0,64,64,64);a.addColorStop(0,'rgba(255,255,255,1)');a.addColorStop(.3,'rgba(255,255,255,.45)');a.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=a;g.fillRect(0,0,128,128)}));
+// The circuit board picture: plain green with a few clean traces, so the wires stand out.
+const N=1024,TILE=52;
+const bc=tex(cv(2048,2048,g=>{g.scale(2,2);g.fillStyle='#0e7042';g.fillRect(0,0,N,N);g.lineJoin=g.lineCap='round';g.lineWidth=11;g.strokeStyle='#14834f';
+ const runs=[[[120,-20],[120,330],[210,420],[210,1044]],[[330,150],[330,560],[250,640],[250,860]],[[560,-20],[560,240],[640,320],[640,1044]],[[800,420],[800,700],[900,800],[900,1044]],[[900,-20],[900,180]],[[120,-20],[120,40]],[[210,960],[120,1050]]];
+ for(const p of runs.slice(0,5)){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()}
+ g.beginPath();for(const[a,b,y]of[[210,120,0],[640,560,0]]){g.moveTo(a,N-90);g.lineTo(b,N)}g.stroke();
+ for(const[x,y]of[[330,150],[250,860],[800,420],[900,180]])for(const[r,c]of[[17,'#e2b655'],[8,'#0a3d26']]){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}));
+bc.wrapS=bc.wrapT=THREE.RepeatWrapping;bc.repeat.set(200/TILE,230/TILE);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,230),new THREE.MeshLambertMaterial({map:bc,color:new THREE.Color(1.35,1.35,1.35)}));
+ground.rotation.x=-Math.PI/2;ground.position.set(0,0,-95);ground.renderOrder=2;scene.add(ground);
+// Darker strip under the wires, with print edges.
+const strip=new THREE.Mesh(new THREE.PlaneGeometry(8.7,230),new THREE.MeshLambertMaterial({map:tex(cv(1024,4,g=>{const u=x=>(x/8.7+.5)*1024;g.fillStyle='#0b5140';g.fillRect(0,0,1024,4);g.fillStyle='rgba(0,30,22,.55)';for(const x of[-1.2,1.2])g.fillRect(u(x)-3,0,6,4);g.fillStyle='#d9fbec';g.fillRect(0,0,12,4);g.fillRect(1012,0,12,4)}))}));
+strip.rotation.x=-Math.PI/2;strip.position.set(0,.015,-95);strip.renderOrder=1;scene.add(strip);
+
+// ---------- one material for every solid part ----------
+// Colour, shine and glow are stored on the shapes, and all printed labels share one picture,
+// so a whole component is drawn in one go.
+const AT=2048,CELL={},atlas=cv(AT,AT,g=>{g.fillStyle='#fff';g.fillRect(0,0,AT,AT);
+ const put=(k,x,y,w,h,f)=>{CELL[k]=[x,y,w,h];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);f(w,h);g.restore()};
+ const black=(w,h)=>{const a=g.createLinearGradient(0,0,0,h);a.addColorStop(0,'#2a2e35');a.addColorStop(1,'#17191e');g.fillStyle=a;g.fillRect(0,0,w,h)};
+ put('chip',264,520,512,512,(w,h)=>{black(w,h);g.fillStyle='#c4d0cc';g.textAlign='center';g.font='800 124px "Segoe UI",sans-serif';g.fillText('CIRQ',256,240);g.font='600 74px Consolas,monospace';g.fillText('NE555',256,340);g.fillStyle='#0c0d10';g.beginPath();g.arc(80,430,26,0,7);g.fill();g.strokeStyle='#3c424b';g.lineWidth=4;g.stroke()});
+ put('duck',784,520,1024,384,(w,h)=>{black(w,h);g.lineJoin='round';g.lineWidth=16;g.fillStyle=g.strokeStyle='#ffd23f';for(const x of[232,512,792]){g.beginPath();g.moveTo(x-78,130);g.lineTo(x+78,130);g.lineTo(x,256);g.closePath();g.fill();g.stroke()}});
+ put('jump',784,912,1024,256,(w,h)=>{black(w,h);g.lineJoin='round';g.lineWidth=14;g.fillStyle=g.strokeStyle='#ffd23f';for(const x of[192,512,832]){g.beginPath();g.moveTo(x-76,192);g.lineTo(x+76,192);g.lineTo(x,64);g.closePath();g.fill();g.stroke()}});
+ CELL.plain=[1200,1400,400,400]});
+const col=h=>new THREE.Color(h),std=(h,m=0,r=.5,e=0)=>({c:col(h),m,r,e}),lab=(k,m=0,r=.45)=>({c:col('#ffffff'),m,r,e:0,k});
+const M={copper:std('#e08a48',1,.27),solder:std('#f4f8fb',.45,.2),gold:std('#f2bd4b',1,.25),black:std('#23262c',.1,.42),leg:std('#d6dde1',1,.28),alu:std('#c3ced6',1,.3),anod:std('#4a5a66',.8,.38),cera:std('#e8892c',0,.35),beige:std('#d3a566',0,.4),ferr:std('#343a40',.2,.6),
+ live:std('#38b4ff',.1,.25,.75),hot:std('#ff6a1c',0,.6,1.5),chip:lab('chip'),duck:lab('duck'),jump:lab('jump')};
+const solidM=new THREE.MeshStandardMaterial({vertexColors:true,map:tex(atlas)});
+solidM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aM;varying vec3 vM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vM;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vM.x;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vM.y;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vM.z;')};
+// Soft round shadows and glows, also drawn together. Alpha 0 adds light, alpha above 0 darkens.
+const FADE='smoothstep(165.,50.,vD)',PRE={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+const softM=new THREE.ShaderMaterial({...PRE,vertexShader:'attribute vec4 aC;varying vec4 vC;varying vec2 vU;varying float vD;void main(){vC=aC;vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec4 vC;varying vec2 vU;varying float vD;void main(){float k=max(0.,1.-length(vU-.5)*2.);gl_FragColor=vC*k*k*(3.-2.*k)*'+FADE+';}'});
+const soft=(r,g,b,a)=>({soft:[r,g,b,a]}),shadowS=soft(0,0,0,.72),hotS=soft(.75,.24,.04,0),liveS=soft(.1,.6,1,0);
+const G={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,40),tube:new THREE.CylinderGeometry(1,1,1,48,1,true),
+ nub:new THREE.SphereGeometry(.55,32,14,0,7,0,1.57),ring:new THREE.TorusGeometry(1.12,.08,10,48),
+ res:new THREE.LatheGeometry([[0,-1.1],[.2,-1.09],[.36,-1.04],[.46,-.94],[.5,-.8],[.49,-.66],[.43,-.54],[.385,-.42],[.38,0],[.385,.42],[.43,.54],[.49,.66],[.5,.8],[.46,.94],[.36,1.04],[.2,1.09],[0,1.1]].map(p=>new THREE.Vector2(...p)),36),
+ plane:new THREE.PlaneGeometry(1,1)};
+const rb={},rbox=(w,h,d,r=.1)=>rb[[w,h,d,r]]??=mergeVertices(new RoundedBoxGeometry(w,h,d,2,r));
+const mesh=(g,m,x,y,z,sx=1,sy=sx,sz=sx,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p&&p.add(o);return o};
+const shadow=(p,x,z,w,d,m=shadowS)=>{const o=mesh(G.plane,m,x,.03,z,w,d,1,p);o.rotation.x=-Math.PI/2;return o};
+const panel=(m,x,y,z,w,h,p,flat)=>{const q=mesh(G.plane,m,x,y,z,w,h,1,p);if(flat)q.rotation.x=-Math.PI/2;return q};
+// Join every part of an object into one solid shape plus one layer of soft shadow and glow.
+function bake(o){o.updateMatrixWorld(true);const hard=[],gl=[];
+ o.traverse(c=>{if(!c.isMesh)return;const g=c.geometry.clone().applyMatrix4(c.matrixWorld),m=c.material,n=g.attributes.position.count,fill=(k,v)=>{const a=new Float32Array(n*v.length);for(let i=0;i<n;i++)a.set(v,i*v.length);g.setAttribute(k,new THREE.BufferAttribute(a,v.length))};
+  if(m.soft){fill('aC',m.soft);g.deleteAttribute('normal');gl.push(g);return}
+  fill('color',[m.c.r,m.c.g,m.c.b]);fill('aM',[m.m,m.r,m.e]);const u=g.attributes.uv,[x,y,w,h]=CELL[m.k||'plain'];
+  for(let i=0;i<n;i++){const a=m.k?u.getX(i):.5,b=m.k?u.getY(i):.5;u.setXY(i,(x+2+a*(w-4))/AT,1-(y+2+(1-b)*(h-4))/AT)}hard.push(g)});
+ const r=new THREE.Group();if(hard.length)r.add(new THREE.Mesh(mergeGeometries(hard),solidM));if(gl.length){const q=new THREE.Mesh(mergeGeometries(gl),softM);q.renderOrder=1;r.add(q)}return r}
+const protos={},proto=(k,f)=>{if(!protos[k]){const o=new THREE.Group();f(o);protos[k]=bake(o)}return protos[k].clone()};
+
+// ---------- world pieces ----------
+const world=new THREE.Group();scene.add(world);
+const time={value:0},power={value:1};
+// Wires: a round cable with moving current, and its glow, in a single shape.
+const flowM=new THREE.ShaderMaterial({...PRE,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:{t:time,p:power,on:{value:0},fogC:{value:new THREE.Color().copy(FOG).convertLinearToSRGB()}},
+ vertexShader:'attribute float aS;attribute float aH;varying float vS;varying float vH;varying vec3 vN;varying vec3 vV;varying float vD;void main(){vS=aS;vH=aH;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;vD=-m.z;gl_Position=projectionMatrix*m;}',
+ fragmentShader:`varying float vS;varying float vH;varying vec3 vN;varying vec3 vV;varying float vD;uniform float t;uniform float p;uniform float on;uniform vec3 fogC;
+void main(){float a=fract(vS*.055-t*1.5),w=pow(a,5.)*(1.-smoothstep(.86,1.,a)),far=smoothstep(50.,165.,vD);
+ if(vH<1.5){float k=1.-abs(vH);gl_FragColor=vec4(vec3(.12,.62,1.)*k*k*(.75+.7*w)*p*on*(1.-far),0.);return;}
+ float f=max(0.,dot(normalize(vN),normalize(vV))),n=.5+.5*sin(vS*2.1-t*31.+sin(vS*.7+t*9.)*2.);
+ vec3 c=mix(vec3(.05,.42,.88),vec3(.36,.84,1.),smoothstep(.1,.8,f));
+ c+=vec3(.6,.5,.4)*pow(f,5.)*(.45+.55*n)*p+vec3(.7,.5,.3)*w*smoothstep(.1,.9,f);
+ gl_FragColor=vec4(mix(min(c,1.),fogC,far),1.)*on;}`});
+function wireGeo(w,h){ // tube that follows the height of its wire, with a flat ribbon of glow under it
+ const n=w.hill?Math.ceil((w.s1-w.s0)/.8):1,rad=14,pos=[],nor=[],aS=[],aH=[],ix=[];
+ const at=i=>{const s=w.s0+(w.s1-w.s0)*i/n;return[s,w.hill?h(s):0]};
+ for(let i=0;i<=n;i++){const[s,y]=at(i),b=pos.length/3;for(const x of[-1,0,1]){pos.push(x*1.25,y+WY-.1,-(s-w.s0));nor.push(0,1,0);aS.push(s);aH.push(x)}if(i<n)for(const k of[0,1])ix.push(b+k,b+k+1,b+k+3,b+k+1,b+k+4,b+k+3)}
+ for(let i=0;i<=n;i++){const[s,y]=at(i),b=pos.length/3;for(let k=0;k<=rad;k++){const a=k/rad*Math.PI*2,c=Math.cos(a),q=Math.sin(a);pos.push(c*.2,y+WY+q*.2,-(s-w.s0));nor.push(c,q,0);aS.push(s);aH.push(2);if(i<n&&k<rad){const j=b+k,m=j+rad+1;ix.push(j,m,j+1,j+1,m,m+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,1));g.setAttribute('aH',new THREE.Float32BufferAttribute(aH,1));g.setIndex(ix);g.userData.ribbon=n*12;return g}
+// The same wire without power: bare metal, made of the same material as the solder points.
+function bareGeo(g){const n=g.attributes.position.count,m=M.solder,b=new THREE.BufferGeometry(),[x,y,w,h]=CELL.plain,fill=(k,v)=>{const a=new Float32Array(n*v.length);for(let i=0;i<n;i++)a.set(v,i*v.length);b.setAttribute(k,new THREE.BufferAttribute(a,v.length))};
+ b.setAttribute('position',g.attributes.position);b.setAttribute('normal',g.attributes.normal);fill('color',[m.c.r,m.c.g,m.c.b]);fill('aM',[m.m,m.r,m.e]);fill('uv',[(x+w/2)/AT,1-(y+h/2)/AT]);
+ b.setIndex([...g.index.array].slice(g.userData.ribbon));return b}
+const WY=.43; // height of the middle of every wire above the board
+let pieces=[];
+const place=(o,l,s,end)=>{o.position.set(X(l),0,-s);world.add(o);pieces.push({o,end});return o};
+const legs=(o,x,ys,z0,z1,step,d=.36)=>{for(let z=z0;z<=z1+.01;z+=step)for(const q of[-1,1]){mesh(G.box,M.leg,q*(x+.06),ys,z,.26,.1,d,o);mesh(G.box,M.leg,q*(x+.16),ys/2,z,.09,ys+.1,d,o);mesh(G.box,M.leg,q*(x+.26),.05,z,.26,.08,d,o)}};
+function addWire(w){const o=new THREE.Group(),h=s=>Sim.HILL*(t=>t*t*(3-2*t))(Math.max(0,Math.min(1,(s-w.s0)/Sim.RAMP,(w.s1-s)/Sim.RAMP))),g=wireGeo(w,h),b=new THREE.Mesh(g,flowM);b.renderOrder=2;b.onBeforeRender=()=>{flowM.uniforms.on.value=o.userData.on;flowM.uniformsNeedUpdate=true};const bare=bareGeo(g),c=new THREE.Mesh(bare,solidM);b.visible=false;o.add(b,c);Object.assign(o.userData,{geo:{dispose(){g.dispose();bare.dispose()}},w,on:0,lit:b,bare:c});
+ if(w.hill)for(let s=w.s0+Sim.RAMP;s<w.s1-Sim.RAMP-5.5;s+=7){const c=proto('support',o=>{mesh(rbox(1.75,2.3,6.4,.12),M.black,0,1.42,0,1,1,1,o);legs(o,.86,1.05,-2.6,2.6,1.3);shadow(o,0,0,4.4,9)});c.position.z=-(s-w.s0)-3.2;o.add(c)}
+ place(o,w.l,w.s0,w.s1)}
+const colors=['#181818','#7d4522','#e02d20','#f57c1c','#ffdd22','#20a34c','#2a5fe0','#9440ce','#8f8f8f','#fafafa'].map(c=>std(c,0,.35));
+const bandsOf=o=>{const e=Math.floor(Math.log10(o))-1,d=Math.round(o/10**e);return[Math.floor(d/10),d%10,e]};
+function build(e){const o=new THREE.Group();let end=e.s+4;
+ if(e.type==='solder'){o.add(proto('solder',o=>{mesh(G.nub,M.solder,0,0,0,1.5,1.25,1.5,o);mesh(G.cyl,M.gold,0,.03,0,1.35,.06,1.35,o);const r=mesh(G.ring,M.hot,0,.1,0,1,1,1,o);r.rotation.x=Math.PI/2;shadow(o,0,0,4,4);const q=shadow(o,0,0,4.6,4.6,hotS);q.position.y=.09}));
+  const e2=proto('solderEnd',o=>{mesh(G.nub,M.solder,0,0,0,1.5,1.25,1.5,o);mesh(G.cyl,M.gold,0,.03,0,1.15,.06,1.15,o);shadow(o,0,0,3.2,3.2)});e2.position.z=-e.len;o.add(e2);
+  // Powered look, shown when the wire joined to this solder point is live.
+  const cap=z=>{const c=proto(z?'solderLiveEnd':'solderLive',o=>{mesh(G.nub,M.live,0,0,0,1.52,1.27,1.52,o);if(z)shadow(o,0,0,4.6,4.6,liveS).position.y=.1;mesh(G.plane,liveS,0,.62,.9,z?2.6:1.7,z?2:1.1,1,o)});c.position.z=z;c.visible=false;o.add(c);return c};o.userData.caps=[[cap(0),e.s,'s1'],[cap(-e.len),e.s+e.len,'s0']];end=e.s+e.len+4}
+ else if(e.type==='low')o.add(proto('low',o=>{mesh(rbox(2.04,.6,.8,.07),M.black,0,.36,0,1,1,1,o);panel(M.jump,0,.36,.406,1.88,.47,o);for(const x of[-.76,-.38,0,.38,.76]){mesh(G.box,M.gold,x,.84,0,.13,.42,.13,o);const t=mesh(new THREE.ConeGeometry(.092,.12,4),M.gold,x,1.11,0,1,1,1,o);t.rotation.y=Math.PI/4}shadow(o,0,0,3.4,2.6)}));
+ else if(e.type==='high')o.add(proto('high',o=>{mesh(rbox(2.2,1.15,2.4,.1),M.black,0,2.5,-.2,1,1,1,o);panel(M.duck,0,2.5,1.006,2,.75,o);panel(M.chip,0,3.081,-.2,1.95,2.1,o,1);for(const z of[-1.1,-.2,.7])for(const x of[-1,1]){mesh(G.box,M.leg,x*1.13,2.35,z,.2,.1,.3,o);mesh(G.box,M.leg,x*1.2,1.2,z,.08,2.4,.3,o)}shadow(o,0,0,3.6,3.8)}));
+ else if(e.type==='resistor')o.add(proto('res'+e.ohms,o=>{const k=(g,m,x,r,w)=>{const q=mesh(g,m,0,WY,-x*1.15,r*.76,w*1.15,r*.76,o);q.rotation.x=Math.PI/2;return q};k(G.res,M.beige,0,1.12,1);const d=bandsOf(e.ohms);k(G.tube,colors[d[0]],-.74,.57,.2);k(G.tube,colors[d[1]],-.32,.455,.18);k(G.tube,colors[d[2]],.05,.445,.18);k(G.tube,M.gold,.74,.57,.18);shadow(o,0,0,2.4,4.4)}));
+ else if(e.type==='power'){const m=spr(e.kind,1.9);m.position.y=1.45;const h=new THREE.Mesh(G.plane,haloM);h.scale.setScalar(3.1);h.position.set(0,1.45,-.15);h.renderOrder=3;m.renderOrder=4;o.add(h,m);o.userData.spin=m}
+ else return;
+ e.obj=place(o,e.l,e.s,end);o.userData.e=e}
+const haloM=new THREE.MeshBasicMaterial({map:glowT,color:new THREE.Color(.1,.75,.4),transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false});
+const sprM={};for(const k of[...Sim.POWERS,'charge']){const t=img(ART[k]);sprM[k]=new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.08,toneMapped:false})}
+function spr(k,s){const m=new THREE.Mesh(G.plane,sprM[k]);m.scale.setScalar(s);m.renderOrder=3;return m}
+
+// ---------- instanced things ----------
+const inst=(g,m,n)=>{const i=new THREE.InstancedMesh(g,m,n);i.frustumCulled=false;i.count=0;scene.add(i);return i};
+// Coins are solid discs with the coin picture on both sides, so they can really spin.
+const coinG=(()=>{const f=new THREE.CircleGeometry(.36,28),u=f.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.5+(u.getX(i)-.5)*.93,.5+(u.getY(i)-.5)*.93);
+ const rim=new THREE.CylinderGeometry(.36,.36,.13,28,1,true).rotateX(Math.PI/2),v=rim.attributes.uv;for(let i=0;i<v.count;i++)v.setXY(i,.5,.9);
+ const tint=(g,c)=>{const a=new Float32Array(g.attributes.position.count*3).fill(c);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
+ return mergeGeometries([tint(f.clone().translate(0,0,.065),1),tint(f.clone().rotateY(Math.PI).translate(0,0,-.065),1),tint(rim,.62)])})();
+const coins=inst(coinG,new THREE.MeshBasicMaterial({map:sprM.charge.map,vertexColors:true,alphaTest:.5,toneMapped:false}),240);
+const spinQ=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
+const arrowG=new THREE.ShapeGeometry(new THREE.Shape([[-.7,-.35],[0,.35],[.7,-.35],[.7,.05],[0,.75],[-.7,.05]].map(p=>new THREE.Vector2(...p))));
+const arrows=inst(arrowG,new THREE.MeshBasicMaterial({color:new THREE.Color(.35,2.4,.8),transparent:true,opacity:.9,depthWrite:false}),60);
+const flatQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),mat=new THREE.Matrix4(),v3=new THREE.Vector3(),sc=new THREE.Vector3();
+const NP=260,pp=new Float32Array(NP*3),pc=new Float32Array(NP*3),pv=[],pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+const pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.3,map:glowT,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));pts.frustumCulled=false;scene.add(pts);
+for(let i=0;i<NP;i++)pv.push({life:0,v:[0,0,0],c:[0,0,0],m:1});let pi=0;
+function puff(x,y,z,c,n,f=5,m=.5){for(let k=0;k<n;k++){const i=pi=(pi+1)%NP,p=pv[i];p.life=p.m=m*(.5+R()*.7);p.c=c;p.v=[(R()-.5)*f*2,R()*f,(R()-.3)*f];pp.set([x+(R()-.5)*.4,y,z],i*3)}}
+const BLUE=[.5,1.6,2.6],YEL=[2.6,1.9,.5],ORG=[3,1,.25],GRN=[.5,2.4,1];
+
+// ---------- Cappy ----------
+const capT=img(ART.cappy);capT.generateMipmaps=false;capT.minFilter=capT.magFilter=THREE.NearestFilter;capT.repeat.set(1/8,1/5);
+const cappy=new THREE.Group();scene.add(cappy);
+const SIZE=3.15; // how big Cappy is drawn
+const body=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:capT,transparent:true,alphaTest:.25,fog:false,toneMapped:false}));body.scale.set(SIZE,SIZE,1);body.renderOrder=5;cappy.add(body);
+const under=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:glowT,color:new THREE.Color(.3,1.5,2.4),transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending}));under.rotation.x=-Math.PI/2;under.scale.set(2.3,3.2,1);under.position.y=.12;under.renderOrder=3;cappy.add(under);
+const aura=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:glowT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));aura.scale.set(4.2,4.2,1);aura.position.set(0,1.4,-.2);aura.renderOrder=3;cappy.add(aura);
+const blobS=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:glowT,color:0,transparent:true,opacity:.6,depthWrite:false}));blobS.rotation.x=-Math.PI/2;blobS.scale.set(2.1,2.1,1);blobS.renderOrder=3;scene.add(blobS);
+const boltP=new Float32Array(3*2*24),boltG=new THREE.BufferGeometry();boltG.setAttribute('position',new THREE.BufferAttribute(boltP,3));const bolt=new THREE.LineSegments(boltG,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,3,4),transparent:true,blending:THREE.AdditiveBlending}));bolt.frustumCulled=false;cappy.add(bolt);
+const ROW={surf:0,duck:1,lean:2,jump:3,crash:4};let anim='surf',at=0,face=1,crashT=0;
+function setAnim(n){if(anim!==n){anim=n;at=0}}
+function frame(dt){at+=dt;let f;if(anim==='surf')f=Math.floor(at*10)%8;else if(anim==='duck')f=Math.min(2+Math.floor(at*8)%2,Math.floor(at*24));else if(anim==='lean')f=Math.min(3,Math.floor(at*26));else if(anim==='jump')f=Math.min(4,Math.floor(at*18));else f=Math.min(7,Math.floor(at*8));
+ capT.offset.set(f/8,(4-ROW[anim])/5)}
+
+// ---------- words ----------
+const INFO={
+ capacitor:['Capacitor','Stores electric charge, then lets it out in a quick burst.','+20 charge and a burst of speed','Stored charge released!'],
+ inductor:['Inductor','A coil of wire. When current flows through it, it makes a magnetic field.','Pulls in all the charge near you','Magnetic field on!'],
+ transistor:['Transistor','A tiny current controls a much bigger one, so it can amplify a signal.','All charge you collect counts double','Charge amplified x2!'],
+ diode:['Diode','A one-way gate. Current can go forward through it, but not back.','Nothing can take your charge away','Charge can\u2019t flow back!'],
+ fuse:['Fuse','A thin wire that melts if too much current flows, which saves the rest of the circuit.','Blows to save you from one crash','Saves you from one crash'],
+ transformer:['Transformer','Two coils on an iron core. It can step the voltage of AC power up or down.','Steps up your score: points count double','Score stepped up x2!'],
+ led:['LED','A diode that lights up when current flows through it the right way.','Lights up the safest path','Safe path lit up!'],
+ resistor:['Resistor','Slows down the flow of current and uses up some voltage. The color bands tell you how strong it is.','Takes some charge and slows you down. Dodge it or jump it!','']};
+const DEAD={solder:['Open circuit!','The wire stopped at a solder point. Electricity needs a complete path, so switch wires before the gap.'],low:['Tripped on the pins!','Pin headers are low. Jump over them.'],high:['Bonked by a chip!','Chips sit up on legs. Duck to slide under them.']};
+const HINT={solder:['Switch wires','This wire stops at the solder. Go left or right!'],low:['Jump','Up arrow, or swipe up'],high:['Duck','Down arrow, or swipe down'],resistor:['Avoid resistors','They take your charge and slow you down'],power:['Grab the component','Each one has its own power']};
+HINT.solder[1]='The middle wire stops at the solder. Go left or right with the arrow keys, or swipe';
+// A resistor picture for the cards, drawn pixel by pixel to match the other icons.
+ART.resistor=cv(32,32,g=>{const r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},K='#2a1608',B='#d3a566',H='#f3d59f',L='#a87a3d';
+ r(K,0,14,32,4);r('#dfe6ea',0,15,32,1);r('#93a1a9',0,16,32,1);
+ for(const x of[4,20]){r(K,x,7,8,18);r(K,x-1,8,10,16);r(B,x,8,8,16);r(H,x,9,8,3);r(L,x,20,8,3)}
+ r(K,12,9,8,14);r(B,12,10,8,12);r(H,12,11,8,2);r(L,12,19,8,2);
+ for(const[c,x,y,h]of[['#ffdd22',6,8,16],['#9440ce',12,10,12],['#7d4522',16,10,12],['#e0a92e',24,8,16]])r(c,x,y,2,h)}).toDataURL();
+
+// ---------- game state ----------
+let sim,mode='title',best=store.get('best',0),seen=store.get('seen',{}),mute=store.get('mute',false),popT=0,ease=1,shake=0,cx=0,cy=0,lagY=0;
+const snd=window.Sound;snd.mute(mute);
+$('hero').src=ART.hero;document.querySelector('#chg img').src=ART.charge;
+function wipe(){for(const p of pieces)drop(p);pieces=[]}
+function drop(p){world.remove(p.o);p.o.userData.geo?.dispose()}
+function fresh(o){wipe();for(const f of flying)if(f.m)scene.remove(f.m);flying=[];sim=new Sim(o);setAnim('surf');crashT=0;lagY=0;for(const p of pv)p.life=0;sync()}
+function sync(){for(const w of sim.wires)addWire(w);sim.wires.length=0;for(const e of sim.spawned)build(e);sim.spawned.length=0}
+function pop(a,b,t=1.5,c='#fff'){const p=$('pop');p.firstChild.textContent=a;p.firstChild.style.color=c;p.lastChild.textContent=b||'';p.classList.add('on');popT=t}
+const show=(id,on)=>{$(id).hidden=!on};
+function start(){snd.start();fresh({intro:!store.get('played',false)});mode='play';ease=1;for(const s of['title','over','pause','guide','lesson'])show(s,false);show('hud',true);$('pop').classList.remove('on');popT=0;$('best').textContent=best?'Best '+best.toLocaleString():'';snd.music(true);document.activeElement?.blur()}
+function menu(){fresh({});mode='title';show('over',false);show('pause',false);show('hud',false);show('title',true);snd.music(false)}
+function pause(){if(mode!=='play')return;mode='pause';show('pause',true);snd.music(false);$('res').focus()}
+function resume(){show('pause',false);mode='play';ease=.15;snd.music(true)}
+function lesson(k){const i=INFO[k],l=$('lesson');mode='lesson';l.classList.toggle('bad',k==='resistor');l.querySelector('.pic').src=ART[k];l.querySelector('h2').textContent=i[0];l.querySelector('.real').textContent=i[1];l.querySelector('.game').textContent=i[2];show('lesson',true);lessonAt=performance.now();seen[k]=1;store.set('seen',seen)}
+let lessonAt=0;
+function closeLesson(){if(performance.now()-lessonAt<450)return;show('lesson',false);mode='play';ease=.12;sim.inv=Math.max(sim.inv,.9)}
+function over(){mode='over';store.set('played',true);const s=Math.floor(sim.score),d=DEAD[sim.dead];const rec=s>best;if(rec){best=s;store.set('best',s)}$('ot').textContent=d[0];$('why').textContent=d[1];$('os').textContent=s.toLocaleString();$('oc').textContent=sim.got.toLocaleString();$('od').textContent=Math.floor(sim.s)+' m';$('ob').textContent=rec?'New best score!':'Best '+best.toLocaleString();$('ob').style.color=rec?'var(--ye)':'';show('over',true);show('hud',false);$('again').focus({preventScroll:true})}
+function guide(on){show('guide',on);if(on)$('list').innerHTML=[...Sim.POWERS,'resistor'].map(k=>`<div class="item"><img src="${ART[k]}" alt=""><div><b>${INFO[k][0]}</b><span>${INFO[k][1]}</span><span style="color:${k==='resistor'?'var(--or)':'var(--gr)'}">${INFO[k][2]}</span></div></div>`).join('')}
+function setMute(){mute=!mute;store.set('mute',mute);snd.mute(mute);label2()}
+const label2=()=>{for(const i of['bm','pm'])$(i).textContent=mute?'Sound off':'Sound on'};label2();
+
+// ---------- input ----------
+$('play').onclick=$('again').onclick=start;$('bg').onclick=$('og').onclick=()=>guide(true);$('gx').onclick=()=>guide(false);$('bm').onclick=$('pm').onclick=setMute;$('bp').onclick=pause;$('res').onclick=resume;$('quit').onclick=$('home').onclick=menu;$('lok').onclick=closeLesson;
+const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down'};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='KeyM'&&!e.repeat)return setMute();
+ const ok=e.code==='Enter'||e.code==='Space';
+ if(!$('guide').hidden){if(e.code==='Escape')guide(false);return}
+ if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat)return mode==='play'?pause():mode==='pause'?resume():0;
+ if(mode==='lesson'&&ok&&!e.repeat){e.preventDefault();return closeLesson()}
+ if(mode==='play'){const k=KEY[e.code];if(k){e.preventDefault();if(!e.repeat)sim.input(k)}}
+ else if((mode==='title'||mode==='over')&&ok&&!e.repeat&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();start()}});
+let tp=null;
+addEventListener('pointerdown',e=>{snd.wake();if(e.target.closest('button'))return;tp={id:e.pointerId,x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!tp||tp.id!==e.pointerId||mode!=='play')return;const dx=e.clientX-tp.x,dy=e.clientY-tp.y;if(Math.hypot(dx,dy)<26)return;sim.input(Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down');tp=null});
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>tp=null);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics stopped. Reload the page to keep playing.')});
+
+// ---------- what happens on screen for each game event ----------
+function events(live){for(const e of sim.events){const y=sim.y;
+ if(e.type==='coin'){const c=e.e;if(c.pull)puff(sim.x,y+2.7,-1.3,YEL,3,3,.35);else collect(c.vx??X(c.l),c.vy??sim.height(c.l,c.s)+1.1+c.up,c.vz??sim.s-c.s);live&&snd.coin()}
+ else if(e.type==='jump'){puff(sim.x,y+.2,.4,BLUE,8,4);live&&snd.jump()}
+ else if(e.type==='land'){puff(sim.x,y+.2,.4,BLUE,10,5);live&&snd.land()}
+ else if(e.type==='duck')live&&snd.duck();
+ else if(e.type==='move'){face=e.d<0?1:-1;live&&snd.move()}
+ else if(e.type==='clip'){shake=.35;puff(sim.x+e.d*.8,y+.8,0,ORG,16,6);if(live){snd.hurt();pop(...{gap:['No wire there!','Wait for the gap to end'],hill:['Too high!','Jump on, or ride up from the start'],chip:['Blocked!','A chip is in the way']}[e.why].map((t,i)=>i?t+(e.lost?`. \u2212${e.lost} charge`:''):t),1.4,'#ffb08a')}}
+ else if(e.type==='resistor'){shake=.25;puff(sim.x,y+.8,0,ORG,18,5);if(live){snd.hurt();if(!seen.resistor)lesson('resistor');else pop('Resistor',(e.e.ohms>=1000?e.e.ohms/1000+' k\u03a9':e.e.ohms+' \u03a9')+(e.lost?` took ${e.lost} charge and slowed you down`:sim.fx.diode>0?', but your diode protected your charge':' slowed you down'),1.6,'#ffb08a')}}
+ else if(e.type==='power'){{const p=pieces.find(p=>p.o.userData.spin&&p.o.userData.e.dead&&!p.o.userData.got),u=p?.o.userData;if(u)u.got=1;collect(sim.x,(p?p.o.position.y:y)+1.45,HOLD,e.kind)}puff(sim.x,y+1.3,0,GRN,14,6,.6);if(live){snd.power();if(!seen[e.kind])lesson(e.kind);else pop(INFO[e.kind][0],INFO[e.kind][3],1.6,'#5dffa0')}}
+ else if(e.type==='expire'){live&&snd.end()}
+ else if(e.type==='fuseblow'){shake=.6;puff(sim.x,y+1,-.3,ORG,40,8,.8);if(e.e.obj)e.e.obj.visible=false;if(live){snd.zap();pop('Fuse blown!','It broke so Cappy didn\u2019t have to',1.8,'#ffd23f')}}
+ else if(e.type==='crash'){shake=.8;puff(sim.x,y+1,.3,YEL,50,8,.9);setAnim('crash');crashT=0;if(live){snd.zap();snd.music(false)}}}
+ sim.events.length=0}
+
+// Things Cappy is about to collect lift off the wire a little, wait just ahead of Cappy's nose,
+// then shrink into Cappy's front. HOLD is how far ahead they wait and LIFT is how high they rise.
+const HOLD=-2.2,LIFT=2.75;let flying=[];
+const rise=(o,z,ok,dt)=>{o.near=(o.near||0)+((ok?1:0)-(o.near||0))*Math.min(1,dt*12);const k=Math.max(0,Math.min(1,(z+10)/7));return o.near*k*k*(3-2*k)};
+function collect(x,y,z,kind){const f={x:x-sim.x,y:y-lagY,z:Math.min(z,HOLD),t:0,kind,len:kind?.4:.2};if(kind){f.m=spr(kind,1.9);f.m.renderOrder=4;scene.add(f.m)}flying.push(f)}
+function flyTo(f,out){const u=f.t/f.len,k=u*u*(3-2*u);return out.set(sim.x+f.x*(1-k),lagY+f.y+(2.2-f.y)*k,f.z+(-1.3-f.z)*k)}
+
+// ---------- every frame ----------
+// Only stay at a lower sharpness if it really made the game faster.
+let slowRuns=0,tried=0,settle=0,locked=false,last=performance.now(),slowN=0,frames=0,acc=0,hudKey='';
+function tick(now){requestAnimationFrame(tick);let dt=Math.min(.05,(now-last)/1000);const raw=now-last;last=now;
+ // If the device is struggling, try a lower sharpness.
+ if(raw<200&&!document.hidden){frames++;slowN+=raw;if(frames>=45){const a=slowN/frames;frames=slowN=0;if(settle){settle--}else if(tried){if(a>tried*.9){level--;locked=true;resize()}tried=0;slowRuns=0}else{slowRuns=a>21?slowRuns+1:0;if(slowRuns>2&&!locked&&level<LEVELS.length-1){tried=a;settle=1;level++;resize()}}}}
+ update(dt);draw(dt);renderer.render(scene,cam)}
+function update(dt){const live=mode==='play';
+ if(live||mode==='title'){ease=Math.min(1,ease+dt*1.6);acc+=dt*ease;const h=1/120;while(acc>=h){acc-=h;if(mode==='title')sim.bot();sim.step(h);if(sim.events.length)events(live);if(mode==='lesson'){acc=0;break}}
+  sync();if(mode==='title'&&(sim.dead||sim.s>6000))fresh({});
+  if(live)for(const e of sim.ents)if(e.type==='hint'&&!e.shown&&e.s-sim.s<21){e.shown=1;pop(...HINT[e.kind],2.6,'#ffd23f')}}
+ if(sim.dead&&live){crashT+=dt;if(crashT>1.35)over()}
+ if(popT>0&&mode!=='lesson'&&mode!=='pause'&&(popT-=dt)<=0)$('pop').classList.remove('on')}
+// Only the wire Cappy is riding carries power: it glows blue, and the rest are bare metal.
+// The power runs along joined pieces of wire and stops at a gap, like in a real circuit.
+function powerWires(dt){const s=sim.s,ws=pieces.filter(p=>p.o.userData.w).map(p=>p.o.userData),mine=ws.filter(u=>u.w.l===sim.lane).sort((a,b)=>a.w.s0-b.w.s0),i=mine.findIndex(u=>u.w.s0<=s&&u.w.s1>=s),lit=new Set();
+ if(i>=0){lit.add(mine[i]);for(let j=i+1;j<mine.length&&mine[j].w.s0-mine[j-1].w.s1<.5;j++)lit.add(mine[j]);for(let j=i-1;j>=0&&mine[j+1].w.s0-mine[j].w.s1<.5;j--)lit.add(mine[j])}
+ for(const u of ws){const to=lit.has(u)?1:0;u.on+=(to-u.on)*Math.min(1,dt*16);if(Math.abs(to-u.on)<.01)u.on=to;u.lit.visible=u.on>0;u.bare.visible=u.on<1}
+ for(const p of pieces){const u=p.o.userData;if(u.caps)for(const[c,at,side]of u.caps)c.visible=ws.some(v=>v.on>.5&&v.w.l===u.e.l&&Math.abs(v.w[side]-at)<.5)}}
+function draw(dt){const s=sim.s,run=mode!=='pause'&&mode!=='lesson',d=run?dt:0;
+ time.value+=d*(.5+sim.speed/45);power.value+=((sim.fx.capacitor>0?1.9:.8+.5*(sim.volts-5)/19)-power.value)*Math.min(1,dt*5);snd.pace(sim.speed);
+ powerWires(d); world.position.z=s;bc.offset.y=(s/TILE)%1;
+ lagY+=(sim.y-lagY)*Math.min(1,dt*26);
+ if(!sim.dead)setAnim(!sim.grounded&&sim.duck<=0?'jump':sim.duck>0?'duck':Math.abs(sim.x-X(sim.lane))>.12?'lean':'surf');frame(d);
+ cappy.position.set(sim.x,lagY+.5,0);body.scale.x=SIZE*(anim==='lean'?face:1);body.position.y=.13+SIZE*.4;
+ cappy.visible=(sim.inv<=0||mode!=='play'||sim.dead||Math.floor(sim.t*16)%2===0||sim.inv<.36);blobS.visible=cappy.visible;
+ blobS.position.set(sim.x,sim.height(sim.lane,s)+.66,0);
+ // camera
+ const k=Math.min(1,dt*8),wide=portrait?.8:.55;cx+=(sim.x*wide-cx)*k;cy+=(lagY*.85-cy)*Math.min(1,dt*5);shake=Math.max(0,shake-dt*1.6);const q=shake*shake*.7,fast=(sim.speed-14)/23;
+ cam.position.set(cx+(R()-.5)*q,(portrait?6.1:5.5)+cy+(R()-.5)*q,(portrait?9:8.6)-fast*.5);cam.lookAt(cx*.86,(portrait?1.5:1.35)+cy,-7);
+ body.quaternion.copy(cam.quaternion);aura.quaternion.copy(cam.quaternion);
+ const f=sim.fx,ac=f.diode>0?[.2,1.5,.8]:f.capacitor>0?[.4,1.6,2.6]:f.inductor>0?[2,1,.3]:f.transistor>0?[2,1.6,.3]:f.transformer>0?[1.6,.6,2.4]:sim.fuse?[1.2,1,.5]:null;
+ aura.material.opacity+=((ac?.15:0)-aura.material.opacity)*k;if(ac)aura.material.color.setRGB(...ac);
+ // lightning around the board
+ for(let i=0;i<4;i++){let x=(R()-.5)*1.4,y=.15+R()*.1,z=.6;for(let j=0;j<6;j++){const o=(i*6+j)*6,nx=x+(R()-.5)*.6,ny=Math.max(-.1,y+(R()-.5)*.35),nz=z+R()*.55;boltP.set([x,y,z,nx,ny,nz],o);x=nx;y=ny;z=nz}}boltG.attributes.position.needsUpdate=true;bolt.visible=sim.grounded&&!sim.dead&&run;
+ if(run&&sim.grounded&&!sim.dead&&R()<.7)puff(sim.x+(R()-.5)*.8,sim.y+.35,.8,BLUE,1,3,.4);
+ // coins spin and drift up and down; the inductor pulls them straight in
+ let n=0;const tt=time.value;for(const e of sim.ents){if(e.type!=='coin'||e.dead||n>=200)continue;const z=s-e.s;if(z>7||z<-150)continue;const p=e.pull?Math.min(1,e.pull)**2:0;const h=sim.height(e.l,e.s),up=z>-10&&!e.pull?rise(e,z,e.l===sim.lane&&Math.abs(sim.y-h-e.up)<1.5,d):0;v3.set(X(e.l),h+1.1+e.up+Math.sin(tt*2+e.s*.45)*.16,z);if(up){v3.x+=(sim.x-v3.x)*up*.6;v3.y+=(lagY+LIFT-v3.y)*up;v3.z+=(Math.min(z,HOLD)-z)*up}e.vx=v3.x;e.vy=v3.y;e.vz=v3.z;if(p)v3.lerp(sc.set(sim.x,lagY+2.3,-1.4),p);mat.compose(v3,spinQ.setFromAxisAngle(UP,tt*3.2+e.s*.3+p*6),sc.setScalar(1-p*.6));coins.setMatrixAt(n++,mat)}
+ flying=flying.filter(f=>{f.t+=d;if(f.t>=f.len){if(f.m)scene.remove(f.m);puff(sim.x,sim.y+2.7,-1.3,f.kind?GRN:YEL,f.kind?24:4,f.kind?6:3,f.kind?.6:.35);return false}
+  const u=f.t/f.len,z=1-.8*u*u;flyTo(f,v3);if(f.m){f.m.position.copy(v3);f.m.quaternion.copy(cam.quaternion);f.m.scale.setScalar(1.9*z)}else if(n<240){mat.compose(v3,spinQ.setFromAxisAngle(UP,tt*3.2+u*9),sc.setScalar(z));coins.setMatrixAt(n++,mat)}return true});
+ coins.count=n;coins.instanceMatrix.needsUpdate=true;
+ n=0;if(f.led>0)for(let a=Math.ceil(s/2.6)*2.6;a<s+75&&n<60;a+=2.6){const l=sim.pathLane(a);v3.set(X(l),sim.height(l,a)+.78,s-a);mat.compose(v3,flatQ,sc.setScalar(1));arrows.setMatrixAt(n++,mat)}arrows.count=n;arrows.instanceMatrix.needsUpdate=true;
+ for(let i=0;i<NP;i++){const p=pv[i];if(p.life>0){p.life-=d;p.v[1]-=9*d;for(let j=0;j<3;j++)pp[i*3+j]+=p.v[j]*d;pp[i*3+2]+=sim.dead?0:sim.speed*.35*d;const a=Math.max(0,p.life/p.m);for(let j=0;j<3;j++)pc[i*3+j]=p.c[j]*a}else pc[i*3]=pc[i*3+1]=pc[i*3+2]=0}pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
+ pieces=pieces.filter(p=>{if(p.end<s-6){drop(p);return false}const u=p.o.userData;if(u.e?.type==='high'&&s-u.e.s>1.2)p.o.visible=false;if(u.spin){const h=sim.height(u.e.l,u.e.s),z=s-u.e.s,k=z>-10&&!u.e.dead?rise(u,z,u.e.l===sim.lane,d):0;if(!u.e.dead)p.o.position.y=(h+Math.sin(time.value*3)*.14)*(1-k)+(lagY+LIFT-1.45)*k,p.o.position.z=-u.e.s+(Math.min(z,HOLD)-z)*k;p.o.visible=!u.e.dead;for(const c of p.o.children)c.quaternion.copy(cam.quaternion)}return true});
+ if(mode==='play')hud()}
+// Meters fill one block at a time.
+const blocks=(el,n,f)=>el.style.setProperty('--f',Math.max(1,Math.ceil(n*f-.001))/n);
+function hud(){$('score').textContent=Math.floor(sim.score).toLocaleString();$('cn').textContent=Math.floor(sim.charge);$('v').textContent=sim.volts.toFixed(1)+' V';blocks($('vb'),portrait||innerWidth<=700?13:16,(sim.volts-5)/19);
+ const on=Object.keys(sim.fx).filter(k=>sim.fx[k]>0);if(sim.fuse)on.unshift('fuse');const key=on.join();
+ if(key!==hudKey||$('fx').children.length!==on.length){hudKey=key;$('fx').innerHTML=on.map(k=>`<div class="pill"><img src="${ART[k]}" alt=""><div><div class="nm">${INFO[k][0]}</div><div class="bar"><i></i></div></div></div>`).join('')}
+ on.forEach((k,i)=>blocks($('fx').children[i].querySelector('i'),10,k==='fuse'?1:sim.fx[k]/Sim.TIME[k]))}
+fresh({});window.started=true;requestAnimationFrame(tick);
+if(location.search==='?test')window.T={composer:{render(){renderer.render(scene,cam)}},get level(){return level},scene,get sim(){return sim},get mode(){return mode},set mode(m){mode=m},fresh,start,lesson,update,draw,renderer,seen,step(dt){update(dt);draw(dt);renderer.render(scene,cam)}};
+</script>
+</body>
+</html>
