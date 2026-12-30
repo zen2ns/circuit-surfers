@@ -1,6 +1,6 @@
 // Circuit Surfers: game rules only (no graphics), so runs can be simulated and tested.
 (function () {
-  const LANE = 2.4, HILL = 2.6, RAMP = 9, AHEAD = 170;
+  const LANE = 2.8, HILL = 2.6, RAMP = 9, AHEAD = 170;
   const laneX = l => (l - 1) * LANE;
   const POWERS = ['capacitor', 'inductor', 'transistor', 'diode', 'fuse', 'transformer', 'led'];
   const TIME = { capacitor: 4.5, inductor: 9, transistor: 10, diode: 10, transformer: 10, led: 10 };

@@ -144,8 +144,9 @@ const bc=tex(cv(2048,2048,g=>{g.scale(2,2);g.fillStyle='#0e7042';g.fillRect(0,0,
 bc.wrapS=bc.wrapT=THREE.RepeatWrapping;bc.repeat.set(200/TILE,230/TILE);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,230),new THREE.MeshLambertMaterial({map:bc,color:new THREE.Color(1.35,1.35,1.35)}));
 ground.rotation.x=-Math.PI/2;ground.position.set(0,0,-95);ground.renderOrder=2;scene.add(ground);
-// Darker strip under the wires, with print edges.
-const strip=new THREE.Mesh(new THREE.PlaneGeometry(8.7,230),new THREE.MeshLambertMaterial({map:tex(cv(1024,4,g=>{const u=x=>(x/8.7+.5)*1024;g.fillStyle='#0b5140';g.fillRect(0,0,1024,4);g.fillStyle='rgba(0,30,22,.55)';for(const x of[-1.2,1.2])g.fillRect(u(x)-3,0,6,4);g.fillStyle='#d9fbec';g.fillRect(0,0,12,4);g.fillRect(1012,0,12,4)}))}));
+// Darker strip under the wires: three equal lanes with a wire down the middle of each, and print edges.
+const ROAD=Sim.LANE*3;
+const strip=new THREE.Mesh(new THREE.PlaneGeometry(ROAD,230),new THREE.MeshLambertMaterial({map:tex(cv(1024,4,g=>{const u=x=>(x/ROAD+.5)*1024;g.fillStyle='#0b5140';g.fillRect(0,0,1024,4);g.fillStyle='rgba(0,30,22,.55)';for(const x of[-ROAD/6,ROAD/6])g.fillRect(u(x)-3,0,6,4);g.fillStyle='#d9fbec';g.fillRect(0,0,12,4);g.fillRect(1012,0,12,4)}))}));
 strip.rotation.x=-Math.PI/2;strip.position.set(0,.015,-95);strip.renderOrder=1;scene.add(strip);
 
 // ---------- one material for every solid part ----------
